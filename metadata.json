@@ -1,0 +1,6 @@
+{
+  "name": "Omega Prime",
+  "description": "Autonomous quantitative strategy research and paper simulation desk with multi-agent intelligence, true-cost edge analysis, deterministic risk governance, and statistical validation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

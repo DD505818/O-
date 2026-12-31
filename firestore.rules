@@ -1,0 +1,289 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAllowedDeskDoc(docId) {
+      return docId in ['paper', 'paper_main', 'paper_diag'];
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidDeskRiskState(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.systemStatus in ['RUNNING', 'PAUSED', 'STOPPED', 'KILLED', 'LOSS_HALT'] &&
+        (!('haltReason' in data) || (data.haltReason is string && data.haltReason.size() <= 160)) &&
+        data.equityUsd is number && data.equityUsd >= 0 && data.equityUsd <= 10000000 &&
+        data.peakEquityUsd is number && data.peakEquityUsd >= 0 && data.peakEquityUsd <= 10000000 &&
+        data.freeCashUsd is number && data.freeCashUsd >= 0 && data.freeCashUsd <= 10000000 &&
+        data.reservedCashUsd is number && data.reservedCashUsd >= 0 && data.reservedCashUsd <= 10000000 &&
+        data.inventoryUnits is number && data.inventoryUnits >= 0 && data.inventoryUnits <= 100000 &&
+        data.dailyRealizedPnlUsd is number && data.dailyRealizedPnlUsd >= -1000000 && data.dailyRealizedPnlUsd <= 1000000 &&
+        data.consecutiveLosses is int && data.consecutiveLosses >= 0 && data.consecutiveLosses <= 100 &&
+        data.openPositionsCount is int && data.openPositionsCount >= 0 && data.openPositionsCount <= 5 &&
+        data.activeSymbol in ['BTC/USD', 'ETH/USD', 'SOL/USD'] &&
+        data.executionMode in ['SHADOW', 'PAPER'] &&
+        data.totalSimulatedTrades is int && data.totalSimulatedTrades >= 0 && data.totalSimulatedTrades <= 1000000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPositionRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.positionId is string && data.positionId.size() >= 1 && data.positionId.size() <= 64 &&
+        (!('ledgerProfile' in data) || data.ledgerProfile in ['MAIN_2000', 'DIAG_250']) &&
+        data.symbol in ['BTC/USD', 'ETH/USD', 'SOL/USD'] &&
+        data.strategyId is string && data.strategyId.size() >= 1 && data.strategyId.size() <= 64 &&
+        data.agentId is string && data.agentId.size() >= 1 && data.agentId.size() <= 64 &&
+        data.status in ['OPEN', 'CLOSED'] &&
+        data.qty is number && data.qty > 0 && data.qty <= 100000 &&
+        data.entryPrice is number && data.entryPrice > 0 && data.entryPrice <= 10000000 &&
+        data.entryFeeUsd is number && data.entryFeeUsd >= 0 && data.entryFeeUsd <= 100000 &&
+        data.stopLossPrice is number && data.stopLossPrice > 0 && data.stopLossPrice <= 10000000 &&
+        data.takeProfitPrice is number && data.takeProfitPrice > 0 && data.takeProfitPrice <= 10000000 &&
+        data.trailingHighPrice is number && data.trailingHighPrice > 0 && data.trailingHighPrice <= 10000000 &&
+        data.openedAtEpochMs is int && data.openedAtEpochMs > 0 &&
+        data.maxHoldMs is int && data.maxHoldMs >= 60000 && data.maxHoldMs <= 86400000 &&
+        (!('closeReason' in data) || (data.closeReason is string && data.closeReason.size() <= 120)) &&
+        data.realizedNetPnlUsd is number && data.realizedNetPnlUsd >= -1000000 && data.realizedNetPnlUsd <= 1000000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidShadowDecision(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.mode in ['SHADOW', 'PAPER'] &&
+        data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 32 &&
+        data.intervalKey is string && data.intervalKey.size() >= 1 && data.intervalKey.size() <= 64 &&
+        data.regime is string && data.regime.size() >= 1 && data.regime.size() <= 48 &&
+        data.strategyId is string && data.strategyId.size() >= 1 && data.strategyId.size() <= 64 &&
+        data.decision is string && data.decision.size() >= 1 && data.decision.size() <= 48 &&
+        data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 180 &&
+        data.spotPrice is number && data.spotPrice >= 0 && data.spotPrice <= 10000000 &&
+        data.spreadBps is number && data.spreadBps >= 0 && data.spreadBps <= 10000 &&
+        data.midasNetEdgeUsd is number && data.midasNetEdgeUsd >= -100000 && data.midasNetEdgeUsd <= 100000 &&
+        data.feedSource is string && data.feedSource.size() >= 1 && data.feedSource.size() <= 48 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidRuntimeEvent(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.eventType in ['RECONCILE_OK', 'RECONCILE_FAIL', 'STALE_DATA_HALT', 'RISK_HALT', 'DAILY_PNL', 'RECOVERY_RESTORED', 'OP_FAILURE'] &&
+        data.severity in ['INFO', 'WARN', 'CRITICAL'] &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 240 &&
+        data.equityUsd is number && data.equityUsd >= 0 && data.equityUsd <= 10000000 &&
+        data.dailyNetPnlUsd is number && data.dailyNetPnlUsd >= -1000000 && data.dailyNetPnlUsd <= 1000000 &&
+        data.reconcileDeltaUsd is number && data.reconcileDeltaUsd >= -1000000 && data.reconcileDeltaUsd <= 1000000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidLedgerEntry(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.traceId is string && data.traceId.size() >= 1 && data.traceId.size() <= 64 &&
+        data.strategyId is string && data.strategyId.size() >= 1 && data.strategyId.size() <= 64 &&
+        data.agentId is string && data.agentId.size() >= 1 && data.agentId.size() <= 64 &&
+        data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 32 &&
+        data.side in ['BUY', 'SELL'] &&
+        data.qty is number && data.qty > 0 && data.qty <= 100000 &&
+        data.fillPrice is number && data.fillPrice > 0 && data.fillPrice <= 10000000 &&
+        data.feeUsd is number && data.feeUsd >= 0 && data.feeUsd <= 100000 &&
+        data.netEdgeExpectedUsd is number && data.netEdgeExpectedUsd >= -100000 && data.netEdgeExpectedUsd <= 100000 &&
+        data.realizedNetPnlUsd is number && data.realizedNetPnlUsd >= -100000 && data.realizedNetPnlUsd <= 100000 &&
+        data.entryHash is string && data.entryHash.size() == 64 &&
+        data.prevHash is string && data.prevHash.size() >= 1 && data.prevHash.size() <= 64 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidStrategyRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.strategyId is string && data.strategyId.size() >= 1 && data.strategyId.size() <= 64 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.status in ['PREREGISTERED', 'PAPER_ELIGIBLE', 'CERTIFIED', 'SUSPENDED', 'REJECTED'] &&
+        data.oosTrades is int && data.oosTrades >= 0 && data.oosTrades <= 1000000 &&
+        data.netExpectancyUsd is number && data.netExpectancyUsd >= -10000 && data.netExpectancyUsd <= 10000 &&
+        data.netProfitFactor is number && data.netProfitFactor >= 0 && data.netProfitFactor <= 1000 &&
+        data.adjustedTStat is number && data.adjustedTStat >= -100 && data.adjustedTStat <= 100 &&
+        data.oosSharpe is number && data.oosSharpe >= -50 && data.oosSharpe <= 50 &&
+        data.deflatedSharpeProb is number && data.deflatedSharpeProb >= 0 && data.deflatedSharpeProb <= 1 &&
+        data.maxDrawdownPct is number && data.maxDrawdownPct >= 0 && data.maxDrawdownPct <= 100 &&
+        data.walkForwardPositivePct is number && data.walkForwardPositivePct >= 0 && data.walkForwardPositivePct <= 100 &&
+        data.trialBudgetUsed is int && data.trialBudgetUsed >= 0 && data.trialBudgetUsed <= 10000 &&
+        data.trialBudgetMax is int && data.trialBudgetMax >= 1 && data.trialBudgetMax <= 10000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/deskState/{docId} {
+      allow get: if isOwner(userId) && isAllowedDeskDoc(docId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isAllowedDeskDoc(docId) &&
+        incoming().keys().hasAll([
+          'userId', 'systemStatus', 'equityUsd', 'peakEquityUsd', 'freeCashUsd',
+          'reservedCashUsd', 'inventoryUnits', 'dailyRealizedPnlUsd', 'consecutiveLosses',
+          'openPositionsCount', 'activeSymbol', 'executionMode', 'totalSimulatedTrades',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'systemStatus', 'haltReason', 'equityUsd', 'peakEquityUsd', 'freeCashUsd',
+          'reservedCashUsd', 'inventoryUnits', 'dailyRealizedPnlUsd', 'consecutiveLosses',
+          'openPositionsCount', 'activeSymbol', 'executionMode', 'totalSimulatedTrades',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidDeskRiskState(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isAllowedDeskDoc(docId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidDeskRiskState(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'systemStatus', 'haltReason', 'equityUsd', 'peakEquityUsd', 'freeCashUsd',
+          'reservedCashUsd', 'inventoryUnits', 'dailyRealizedPnlUsd', 'consecutiveLosses',
+          'openPositionsCount', 'activeSymbol', 'executionMode', 'totalSimulatedTrades', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    match /users/{userId}/openPositions/{positionId} {
+      allow get: if isOwner(userId) && isValidId(positionId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(positionId) &&
+        incoming().keys().hasAll([
+          'userId', 'positionId', 'symbol', 'strategyId', 'agentId', 'status', 'qty',
+          'entryPrice', 'entryFeeUsd', 'stopLossPrice', 'takeProfitPrice', 'trailingHighPrice',
+          'openedAtEpochMs', 'maxHoldMs', 'realizedNetPnlUsd', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'positionId', 'ledgerProfile', 'symbol', 'strategyId', 'agentId', 'status', 'qty',
+          'entryPrice', 'entryFeeUsd', 'stopLossPrice', 'takeProfitPrice', 'trailingHighPrice',
+          'openedAtEpochMs', 'maxHoldMs', 'closeReason', 'realizedNetPnlUsd', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidPositionRecord(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(positionId) &&
+        incoming().userId == existing().userId &&
+        incoming().positionId == existing().positionId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidPositionRecord(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'stopLossPrice', 'trailingHighPrice', 'closeReason', 'realizedNetPnlUsd', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    match /users/{userId}/shadowDecisions/{decisionId} {
+      allow get: if isOwner(userId) && isValidId(decisionId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(decisionId) &&
+        incoming().keys().hasAll([
+          'userId', 'mode', 'symbol', 'intervalKey', 'regime', 'strategyId', 'decision',
+          'reason', 'spotPrice', 'spreadBps', 'midasNetEdgeUsd', 'feedSource', 'createdAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'mode', 'symbol', 'intervalKey', 'regime', 'strategyId', 'decision',
+          'reason', 'spotPrice', 'spreadBps', 'midasNetEdgeUsd', 'feedSource', 'createdAt'
+        ]) &&
+        isValidShadowDecision(incoming(), userId);
+
+      allow update, delete: if false;
+    }
+
+    match /users/{userId}/runtimeEvents/{eventId} {
+      allow get: if isOwner(userId) && isValidId(eventId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(eventId) &&
+        incoming().keys().hasAll([
+          'userId', 'eventType', 'severity', 'summary', 'equityUsd',
+          'dailyNetPnlUsd', 'reconcileDeltaUsd', 'createdAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'eventType', 'severity', 'summary', 'equityUsd',
+          'dailyNetPnlUsd', 'reconcileDeltaUsd', 'createdAt'
+        ]) &&
+        isValidRuntimeEvent(incoming(), userId);
+
+      allow update, delete: if false;
+    }
+
+    match /users/{userId}/ledgerEntries/{entryId} {
+      allow get: if isOwner(userId) && isValidId(entryId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(entryId) &&
+        incoming().keys().hasAll([
+          'userId', 'traceId', 'strategyId', 'agentId', 'symbol', 'side', 'qty',
+          'fillPrice', 'feeUsd', 'netEdgeExpectedUsd', 'realizedNetPnlUsd',
+          'entryHash', 'prevHash', 'createdAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'traceId', 'strategyId', 'agentId', 'symbol', 'side', 'qty',
+          'fillPrice', 'feeUsd', 'netEdgeExpectedUsd', 'realizedNetPnlUsd',
+          'entryHash', 'prevHash', 'createdAt'
+        ]) &&
+        isValidLedgerEntry(incoming(), userId);
+
+      allow update, delete: if false;
+    }
+
+    match /users/{userId}/strategies/{strategyId} {
+      allow get: if isOwner(userId) && isValidId(strategyId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(strategyId) &&
+        incoming().keys().hasAll([
+          'userId', 'strategyId', 'name', 'status', 'oosTrades', 'netExpectancyUsd',
+          'netProfitFactor', 'adjustedTStat', 'oosSharpe', 'deflatedSharpeProb',
+          'maxDrawdownPct', 'walkForwardPositivePct', 'trialBudgetUsed', 'trialBudgetMax',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'strategyId', 'name', 'status', 'oosTrades', 'netExpectancyUsd',
+          'netProfitFactor', 'adjustedTStat', 'oosSharpe', 'deflatedSharpeProb',
+          'maxDrawdownPct', 'walkForwardPositivePct', 'trialBudgetUsed', 'trialBudgetMax',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidStrategyRecord(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(strategyId) &&
+        incoming().userId == existing().userId &&
+        incoming().strategyId == existing().strategyId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidStrategyRecord(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'oosTrades', 'netExpectancyUsd', 'netProfitFactor',
+          'adjustedTStat', 'oosSharpe', 'deflatedSharpeProb', 'maxDrawdownPct',
+          'walkForwardPositivePct', 'trialBudgetUsed', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+  }
+}

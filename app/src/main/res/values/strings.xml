@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Omega Prime</string>
+    <string name="brand_title">ΩMEGA PRIME Δ</string>
+    <string name="brand_edition">ULTIMATE 2027+</string>
+    <string name="brand_subtitle">PRECISION. EXCELLENCE. POWER.</string>
+    <string name="auth_headline">Owner-Private Desk Custody</string>
+    <string name="auth_subcopy">Sign in with Google to isolate your $2,000 Main &amp; $250 Diagnostic PAPER ledgers, 22-gate AEGIS policy, and hash-chained TruthCore journal.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="emergency_kill">KILL</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_markets">Markets</string>
+    <string name="nav_core">Core</string>
+    <string name="nav_wallet">Wallet</string>
+    <string name="nav_more">More</string>
+    <string name="cd_desk_banner">Omega Prime diamond and chrome emblem</string>
+    <string name="cd_emergency_kill">Emergency Kill Switch to halt all trading activity</string>
+    <string name="cd_refresh_market">Refresh live Kraken market feed</string>
+    <string name="cd_jarvis_send">Send briefing request to JARVIS AI</string>
+    <string name="cd_voice_alerts">Toggle executive voice alerts</string>
+    <string name="test_voice_alert">Test Voice</string>
+    <string name="cd_review_agents">Open Agents Team and Authority Governance</string>
+    <string name="cd_close_sheet">Close overlay</string>
+</resources>

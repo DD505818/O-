@@ -1,0 +1,265 @@
+{
+  "entities": {
+    "DeskRiskState": {
+      "title": "DeskRiskState",
+      "description": "AEGIS deterministic risk state, Kraken active pair, and persistent PAPER/SHADOW balance ($2,000 Main or $250 Diagnostic).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "systemStatus": {
+          "type": "string",
+          "enum": ["RUNNING", "PAUSED", "STOPPED", "KILLED", "LOSS_HALT"]
+        },
+        "haltReason": { "type": "string" },
+        "equityUsd": { "type": "number" },
+        "peakEquityUsd": { "type": "number" },
+        "freeCashUsd": { "type": "number" },
+        "reservedCashUsd": { "type": "number" },
+        "inventoryUnits": { "type": "number" },
+        "dailyRealizedPnlUsd": { "type": "number" },
+        "consecutiveLosses": { "type": "integer" },
+        "openPositionsCount": { "type": "integer" },
+        "activeSymbol": {
+          "type": "string",
+          "enum": ["BTC/USD", "ETH/USD", "SOL/USD"]
+        },
+        "executionMode": {
+          "type": "string",
+          "enum": ["SHADOW", "PAPER"]
+        },
+        "totalSimulatedTrades": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "systemStatus",
+        "equityUsd",
+        "peakEquityUsd",
+        "freeCashUsd",
+        "reservedCashUsd",
+        "inventoryUnits",
+        "dailyRealizedPnlUsd",
+        "consecutiveLosses",
+        "openPositionsCount",
+        "activeSymbol",
+        "executionMode",
+        "totalSimulatedTrades",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PersistentPositionRecord": {
+      "title": "PersistentPositionRecord",
+      "description": "Durable PAPER open/closed position partitioned by ledgerProfile for cross-restart portfolio recovery.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "positionId": { "type": "string" },
+        "ledgerProfile": { "type": "string", "enum": ["MAIN_2000", "DIAG_250"] },
+        "symbol": { "type": "string", "enum": ["BTC/USD", "ETH/USD", "SOL/USD"] },
+        "strategyId": { "type": "string" },
+        "agentId": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "CLOSED"] },
+        "qty": { "type": "number" },
+        "entryPrice": { "type": "number" },
+        "entryFeeUsd": { "type": "number" },
+        "stopLossPrice": { "type": "number" },
+        "takeProfitPrice": { "type": "number" },
+        "trailingHighPrice": { "type": "number" },
+        "openedAtEpochMs": { "type": "integer" },
+        "maxHoldMs": { "type": "integer" },
+        "closeReason": { "type": "string" },
+        "realizedNetPnlUsd": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "positionId",
+        "symbol",
+        "strategyId",
+        "agentId",
+        "status",
+        "qty",
+        "entryPrice",
+        "entryFeeUsd",
+        "stopLossPrice",
+        "takeProfitPrice",
+        "trailingHighPrice",
+        "openedAtEpochMs",
+        "maxHoldMs",
+        "realizedNetPnlUsd",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ShadowDecisionRecord": {
+      "title": "ShadowDecisionRecord",
+      "description": "Append-only SHADOW/PAPER interval decision journal without synthetic trade contamination.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "mode": { "type": "string", "enum": ["SHADOW", "PAPER"] },
+        "symbol": { "type": "string" },
+        "intervalKey": { "type": "string" },
+        "regime": { "type": "string" },
+        "strategyId": { "type": "string" },
+        "decision": { "type": "string" },
+        "reason": { "type": "string" },
+        "spotPrice": { "type": "number" },
+        "spreadBps": { "type": "number" },
+        "midasNetEdgeUsd": { "type": "number" },
+        "feedSource": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "mode",
+        "symbol",
+        "intervalKey",
+        "regime",
+        "strategyId",
+        "decision",
+        "reason",
+        "spotPrice",
+        "spreadBps",
+        "midasNetEdgeUsd",
+        "feedSource",
+        "createdAt"
+      ]
+    },
+    "RuntimeAuditRecord": {
+      "title": "RuntimeAuditRecord",
+      "description": "Append-only operational failure, stale-data halt, reconciliation, and daily NET P&L audit record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "eventType": { "type": "string", "enum": ["RECONCILE_OK", "RECONCILE_FAIL", "STALE_DATA_HALT", "RISK_HALT", "DAILY_PNL", "RECOVERY_RESTORED", "OP_FAILURE"] },
+        "severity": { "type": "string", "enum": ["INFO", "WARN", "CRITICAL"] },
+        "summary": { "type": "string" },
+        "equityUsd": { "type": "number" },
+        "dailyNetPnlUsd": { "type": "number" },
+        "reconcileDeltaUsd": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "eventType",
+        "severity",
+        "summary",
+        "equityUsd",
+        "dailyNetPnlUsd",
+        "reconcileDeltaUsd",
+        "createdAt"
+      ]
+    },
+    "TruthCoreLedgerEntry": {
+      "title": "TruthCoreLedgerEntry",
+      "description": "Append-only hash-chained TruthCore double-entry ledger record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "traceId": { "type": "string" },
+        "strategyId": { "type": "string" },
+        "agentId": { "type": "string" },
+        "symbol": { "type": "string" },
+        "side": { "type": "string", "enum": ["BUY", "SELL"] },
+        "qty": { "type": "number" },
+        "fillPrice": { "type": "number" },
+        "feeUsd": { "type": "number" },
+        "netEdgeExpectedUsd": { "type": "number" },
+        "realizedNetPnlUsd": { "type": "number" },
+        "entryHash": { "type": "string" },
+        "prevHash": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "traceId",
+        "strategyId",
+        "agentId",
+        "symbol",
+        "side",
+        "qty",
+        "fillPrice",
+        "feeUsd",
+        "netEdgeExpectedUsd",
+        "realizedNetPnlUsd",
+        "entryHash",
+        "prevHash",
+        "createdAt"
+      ]
+    },
+    "AlphaStrategyRecord": {
+      "title": "AlphaStrategyRecord",
+      "description": "Preregistered Alpha Factory strategy certification record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "strategyId": { "type": "string" },
+        "name": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["PREREGISTERED", "PAPER_ELIGIBLE", "CERTIFIED", "SUSPENDED", "REJECTED"]
+        },
+        "oosTrades": { "type": "integer" },
+        "netExpectancyUsd": { "type": "number" },
+        "netProfitFactor": { "type": "number" },
+        "adjustedTStat": { "type": "number" },
+        "oosSharpe": { "type": "number" },
+        "deflatedSharpeProb": { "type": "number" },
+        "maxDrawdownPct": { "type": "number" },
+        "walkForwardPositivePct": { "type": "number" },
+        "trialBudgetUsed": { "type": "integer" },
+        "trialBudgetMax": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "strategyId",
+        "name",
+        "status",
+        "oosTrades",
+        "netExpectancyUsd",
+        "netProfitFactor",
+        "adjustedTStat",
+        "oosSharpe",
+        "deflatedSharpeProb",
+        "maxDrawdownPct",
+        "walkForwardPositivePct",
+        "trialBudgetUsed",
+        "trialBudgetMax",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/deskState/{docId}": {
+      "schema": { "$ref": "#/entities/DeskRiskState" },
+      "description": "User-scoped isolated AEGIS risk state (paper_main $2,000, paper_diag $250, and legacy paper)."
+    },
+    "/users/{userId}/openPositions/{positionId}": {
+      "schema": { "$ref": "#/entities/PersistentPositionRecord" },
+      "description": "Durable PAPER positions partitioned by ledgerProfile across app restarts."
+    },
+    "/users/{userId}/shadowDecisions/{decisionId}": {
+      "schema": { "$ref": "#/entities/ShadowDecisionRecord" },
+      "description": "Append-only SHADOW and PAPER interval evaluation records."
+    },
+    "/users/{userId}/runtimeEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/RuntimeAuditRecord" },
+      "description": "Append-only operational failure, stale-feed halt, reconciliation, and daily P&L records."
+    },
+    "/users/{userId}/ledgerEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/TruthCoreLedgerEntry" },
+      "description": "Append-only hash-chained TruthCore ledger."
+    },
+    "/users/{userId}/strategies/{strategyId}": {
+      "schema": { "$ref": "#/entities/AlphaStrategyRecord" },
+      "description": "Alpha Factory strategy hypotheses and statistical certification metrics."
+    }
+  }
+}
